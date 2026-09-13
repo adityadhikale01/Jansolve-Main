@@ -27,6 +27,17 @@ const reportSchema = new mongoose.Schema(
     // Citizen submitted data
     // -------------------------
 
+    title: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
+
+    domain: {
+      type: String,
+      trim: true,
+    },
+
     description: {
       type: String,
       required: true,

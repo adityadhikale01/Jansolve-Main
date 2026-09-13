@@ -1,113 +1,76 @@
-import { useEffect, useRef, useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Form,
   useActionData,
   useNavigation,
   useSubmit,
+  useLoaderData,
+  Link,
 } from "react-router-dom";
-
 import {
   ArrowLeft,
-  Camera,
-  Upload,
-  MapPin,
-  Users,
-  Clock3,
-  AlertTriangle,
-  X,
-  Image as ImageIcon,
-  Video,
+  ArrowRight,
+  Send,
+  AlertCircle,
 } from "lucide-react";
 
+import ChallengeProgress from "../../components/challenge/ChallengeProgress";
+import ProblemStep from "../../components/challenge/ProblemStep";
+import LocationStep from "../../components/challenge/LocationStep";
+import ImpactStep from "../../components/challenge/ImpactStep";
+import EvidenceStep from "../../components/challenge/EvidenceStep";
+import ReviewStep from "../../components/challenge/ReviewStep";
+import ChallengeSuccess from "../../components/challenge/ChallengeSuccess";
 import CameraCapture from "./CameraCapture";
-import LocationPicker from "./LocationPicker";
+
 import { uploadMedia } from "../../utils/uploadMedia";
-import { validateMedia } from "../../utils/validateMedia";
 import "./ReportProblem.css";
 
-const MAX_IMAGES = 5;
-const MAX_VIDEOS = 2;
-
-const IMPACT_VALUES = [
-  "just_me",
-  "few",
-  "10_50",
-  "50_100",
-  "100_plus",
-  "unknown",
-];
-
-const DURATION_VALUES = [
-  "today",
-  "few_days",
-  "1_4_weeks",
-  "more_than_month",
-  "unknown",
-];
-
-const URGENCY_VALUES = [
-  "normal",
-  "attention",
-  "urgent",
-];
-
-const validateLocation = (selectedLocation) => {
-  const coordinates = selectedLocation?.coordinates;
-
-  if (!Array.isArray(coordinates) || coordinates.length !== 2) {
-    return "Please select the problem location on the map.";
-  }
-
-  const [longitude, latitude] = coordinates;
-
-  if (
-    typeof longitude !== "number" ||
-    typeof latitude !== "number" ||
-    Number.isNaN(longitude) ||
-    Number.isNaN(latitude) ||
-    longitude < -180 ||
-    longitude > 180 ||
-    latitude < -90 ||
-    latitude > 90
-  ) {
-    return "The selected location looks invalid. Please choose it again on the map.";
-  }
-
-  return "";
+const INITIAL_FORM_DATA = {
+  title: "",
+  description: "",
+  domain: "",
+  location: {
+    latitude: null,
+    longitude: null,
+    state: "Jharkhand",
+    district: "",
+    block: "",
+    village: "",
+    ward: "",
+    address: "",
+    formattedAddress: "",
+  },
+  affectedPeople: null,
+  affectedRange: "unknown",
+  duration: "unknown",
+  urgency: "normal",
+  impactAreas: [],
+  consent: false,
 };
 
-const normalizeLocation = (selectedLocation) => ({
-  type: "Point",
-  coordinates: selectedLocation.coordinates,
-  address: selectedLocation.address || "Selected location",
-});
-
-function ReportProblem() {
+export default function ReportProblem() {
+  const { currentUser } = useLoaderData() || {};
   const navigation = useNavigation();
   const actionData = useActionData();
   const submit = useSubmit();
 
-  const fileInputRef = useRef(null);
-  const mediaRef = useRef([]);
-
-  const [location, setLocation] = useState(null);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [maxVisitedStep, setMaxVisitedStep] = useState(1);
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [media, setMedia] = useState([]);
+  const [documents, setDocuments] = useState([]);
   const [cameraMode, setCameraMode] = useState(null);
-  const [formError, setFormError] = useState("");
+  const [stepErrors, setStepErrors] = useState({});
   const [uploadStatus, setUploadStatus] = useState(null);
-  const [expectedSuccessId, setExpectedSuccessId] = useState(null);
+  const [expectedSubmissionId, setExpectedSubmissionId] = useState(null);
 
-  const isRouterSubmitting = navigation.state === "submitting";
-  const isUploading = !!uploadStatus;
-  const isSubmitting = isRouterSubmitting || isUploading;
-  const showSuccess =
-    actionData?.success &&
-    actionData.submissionId === expectedSuccessId;
-
+  const mediaRef = useRef([]);
   useEffect(() => {
     mediaRef.current = media;
   }, [media]);
 
+  // Clean up object URLs on unmount
   useEffect(() => {
     return () => {
       mediaRef.current.forEach((item) => {
@@ -118,683 +81,425 @@ function ReportProblem() {
     };
   }, []);
 
-  const openPhotoCamera = () => {
-    setCameraMode("photo");
+  const isRouterSubmitting = navigation.state === "submitting";
+  const isUploading = !!uploadStatus;
+  const isSubmitting = isRouterSubmitting || isUploading;
+
+  const showSuccess =
+    actionData?.success &&
+    actionData.submissionId === expectedSubmissionId;
+
+  // Handle updates to problem details & impact
+  const handleFormChange = (patch) => {
+    setFormData((prev) => ({ ...prev, ...patch }));
+    // Clear errors for modified keys
+    if (Object.keys(patch).some((k) => stepErrors[k])) {
+      setStepErrors((prev) => {
+        const next = { ...prev };
+        Object.keys(patch).forEach((k) => delete next[k]);
+        return next;
+      });
+    }
   };
 
-  const openVideoCamera = () => {
-    setCameraMode("video");
+  // Handle updates to location
+  const handleLocationChange = (locPatch) => {
+    setFormData((prev) => ({
+      ...prev,
+      location: { ...prev.location, ...locPatch },
+    }));
+    setStepErrors((prev) => {
+      const next = { ...prev };
+      delete next.location;
+      delete next.district;
+      return next;
+    });
   };
 
-  const closeCamera = () => {
-    setCameraMode(null);
+  // Step Validation logic
+  const validateStep = (step) => {
+    const errors = {};
+
+    if (step === 1) {
+      if (!formData.title || formData.title.trim().length < 3) {
+        errors.title = "Please provide a clear title for this problem (at least 3 characters).";
+      }
+      if (!formData.description || formData.description.trim().length < 10) {
+        errors.description = "Please describe the problem in a little more detail (at least 10 characters).";
+      }
+      if (formData.description && formData.description.trim().length > 500) {
+        errors.description = "Please keep the description under 500 characters.";
+      }
+      if (!formData.domain) {
+        errors.domain = "Please select the most relevant domain/category for this problem.";
+      }
+    } else if (step === 2) {
+      if (
+        typeof formData.location.latitude !== "number" ||
+        typeof formData.location.longitude !== "number"
+      ) {
+        errors.location = "Please select where this problem is happening on the map or use GPS.";
+      }
+      if (!formData.location.district) {
+        errors.district = "Please select the district where this problem is located.";
+      }
+    } else if (step === 3) {
+      if (!formData.affectedRange) {
+        errors.affectedRange = "Please choose an approximate number or range of affected people.";
+      }
+      if (!formData.duration) {
+        errors.duration = "Please indicate approximately how long this has been happening.";
+      }
+      if (!formData.urgency) {
+        errors.urgency = "Please indicate how urgently this issue needs attention.";
+      }
+    } else if (step === 5) {
+      if (!formData.consent) {
+        errors.consent = "Please confirm the citizen declaration checkbox before submitting.";
+      }
+    }
+
+    setStepErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
-  const handleCameraCapture = (capturedMedia) => {
-    const validation = validateMedia(capturedMedia.file);
-
-    if (!validation.valid) {
-      setFormError(validation.message);
-      URL.revokeObjectURL(capturedMedia.preview);
-      return;
+  // Advance to next step
+  const handleNextStep = () => {
+    if (validateStep(currentStep)) {
+      const next = currentStep + 1;
+      setCurrentStep(next);
+      setMaxVisitedStep((prev) => Math.max(prev, next));
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
 
-    const currentImages = media.filter(
-      (item) => item.type === "image"
-    ).length;
-    const currentVideos = media.filter(
-      (item) => item.type === "video"
-    ).length;
-
-    if (
-      capturedMedia.type === "image" &&
-      currentImages >= MAX_IMAGES
-    ) {
-      setFormError("You can add a maximum of 5 photos.");
-      URL.revokeObjectURL(capturedMedia.preview);
-      return;
+  // Go back one step
+  const handlePrevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep((prev) => prev - 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
+  };
 
-    if (
-      capturedMedia.type === "video" &&
-      currentVideos >= MAX_VIDEOS
-    ) {
-      setFormError("You can add a maximum of 2 videos.");
-      URL.revokeObjectURL(capturedMedia.preview);
-      return;
-    }
+  // Jump to specific step from review or stepper
+  const handleJumpToStep = (stepNumber) => {
+    setCurrentStep(stepNumber);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-    setFormError("");
+  // Media additions / removals
+  const handleMediaAdd = (item) => {
+    setMedia((prev) => [...prev, item]);
+  };
+
+  const handleMediaRemove = (id) => {
+    setMedia((prev) => {
+      const target = prev.find((m) => m.id === id);
+      if (target?.preview) {
+        URL.revokeObjectURL(target.preview);
+      }
+      return prev.filter((m) => m.id !== id);
+    });
+  };
+
+  // Document attachments
+  const handleDocumentAdd = (doc) => {
+    setDocuments((prev) => [...prev, doc]);
+  };
+
+  const handleDocumentRemove = (id) => {
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+  };
+
+  // Camera modal helpers
+  const openCamera = (mode) => setCameraMode(mode);
+  const closeCamera = () => setCameraMode(null);
+
+  const handleCameraCapture = (captured) => {
     setMedia((prev) => [
       ...prev,
       {
         id: crypto.randomUUID(),
-        file: capturedMedia.file,
-        type: capturedMedia.type,
-        preview: capturedMedia.preview,
+        file: captured.file,
+        type: captured.type,
+        preview: captured.preview,
       },
     ]);
   };
 
-  const handleMediaChange = (event) => {
-    const selectedFiles = Array.from(event.target.files || []);
-
-    if (!selectedFiles.length) return;
-
-    const currentImages = media.filter(
-      (item) => item.type === "image"
-    ).length;
-    const currentVideos = media.filter(
-      (item) => item.type === "video"
-    ).length;
-
-    const newItems = [];
-    const errors = [];
-
-    for (const file of selectedFiles) {
-      const validation = validateMedia(file);
-
-      if (!validation.valid) {
-        errors.push(validation.message);
-        continue;
-      }
-
-      const type = file.type.startsWith("video/")
-        ? "video"
-        : "image";
-
-      if (
-        type === "image" &&
-        currentImages +
-          newItems.filter((item) => item.type === "image").length >=
-          MAX_IMAGES
-      ) {
-        errors.push("You can add a maximum of 5 photos.");
-        continue;
-      }
-
-      if (
-        type === "video" &&
-        currentVideos +
-          newItems.filter((item) => item.type === "video").length >=
-          MAX_VIDEOS
-      ) {
-        errors.push("You can add a maximum of 2 videos.");
-        continue;
-      }
-
-      newItems.push({
-        id: crypto.randomUUID(),
-        file,
-        type,
-        preview: URL.createObjectURL(file),
-      });
-    }
-
-    if (newItems.length) {
-      setMedia((prev) => [...prev, ...newItems]);
-    }
-
-    setFormError([...new Set(errors)].join(" "));
-    event.target.value = "";
-  };
-
-  const removeMedia = (id) => {
-    setMedia((prev) => {
-      const item = prev.find((mediaItem) => mediaItem.id === id);
-
-      if (item?.preview) {
-        URL.revokeObjectURL(item.preview);
-      }
-
-      return prev.filter((mediaItem) => mediaItem.id !== id);
-    });
-  };
-
-  const validateReportMedia = () => {
-    const imageCount = media.filter(
-      (item) => item.type === "image"
-    ).length;
-    const videoCount = media.filter(
-      (item) => item.type === "video"
-    ).length;
-
-    if (imageCount > MAX_IMAGES) {
-      return "You can add a maximum of 5 photos.";
-    }
-
-    if (videoCount > MAX_VIDEOS) {
-      return "You can add a maximum of 2 videos.";
-    }
-
-    for (const item of media) {
-      const validation = validateMedia(item.file);
-
-      if (!validation.valid) {
-        return validation.message;
-      }
-    }
-
-    return "";
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
+  // Final submission handler
+  const handleSubmitChallenge = async (e) => {
+    e.preventDefault();
     if (isSubmitting) return;
 
-    setFormError("");
-    setUploadStatus(null);
-   
-    const formData = new FormData(event.currentTarget);
-    
-    const description = String(
-      formData.get("description") || ""
-    ).trim();
-    const affectedRange =
-      formData.get("affectedRange") || "unknown";
-    const duration = formData.get("duration") || "unknown";
-    const urgency = formData.get("urgency") || "normal";
-
-    const locationError = validateLocation(location);
-
-    if (locationError) {
-      setFormError(locationError);
-      return;
-    }
-
-    if (description.length < 10) {
-      setFormError(
-        "Please describe the problem in at least 10 characters."
-      );
-      return;
-    }
-
-    if (description.length > 500) {
-      setFormError(
-        "Please keep the description under 500 characters."
-      );
-      return;
-    }
-
-    if (!IMPACT_VALUES.includes(affectedRange)) {
-      setFormError("Please select a valid community impact.");
-      return;
-    }
-
-    if (!DURATION_VALUES.includes(duration)) {
-      setFormError("Please select a valid duration.");
-      return;
-    }
-
-    if (!URGENCY_VALUES.includes(urgency)) {
-      setFormError("Please select a valid urgency.");
-      return;
-    }
-
-    const mediaError = validateReportMedia();
-
-    if (mediaError) {
-      setFormError(mediaError);
+    if (!validateStep(5)) {
       return;
     }
 
     try {
+      // 1. Upload media files if any
       const uploadedMedia = [];
+      if (media.length > 0) {
+        for (let i = 0; i < media.length; i += 1) {
+          setUploadStatus({
+            current: i + 1,
+            total: media.length,
+            progress: 0,
+          });
 
-      for (let index = 0; index < media.length; index += 1) {
-        setUploadStatus({
-          current: index + 1,
-          total: media.length,
-          progress: 0,
-        });
-
-        const uploaded = await uploadMedia(
-          media[index].file,
-          (progress) => {
+          const uploaded = await uploadMedia(media[i].file, (prog) => {
             setUploadStatus({
-              current: index + 1,
+              current: i + 1,
               total: media.length,
-              progress,
+              progress: prog,
             });
-          }
-        );
+          });
 
-        uploadedMedia.push(uploaded);
+          uploadedMedia.push(uploaded);
+        }
       }
 
       setUploadStatus(null);
 
+      // 2. Prepare structured report payload compatible with backend contract
+      const fullAddress =
+        formData.location.formattedAddress ||
+        formData.location.address ||
+        [
+          formData.location.village && `Vill: ${formData.location.village}`,
+          formData.location.block && `Block: ${formData.location.block}`,
+          formData.location.district && `Dist: ${formData.location.district}`,
+          "Jharkhand",
+        ]
+          .filter(Boolean)
+          .join(", ");
+
       const reportPayload = {
-        description,
-        location: normalizeLocation(location),
+        title: formData.title.trim(),
+        domain: formData.domain,
+        description: formData.description.trim(),
+        location: {
+          type: "Point",
+          coordinates: [formData.location.longitude, formData.location.latitude],
+          address: fullAddress,
+        },
         media: uploadedMedia,
         impact: {
-          affectedRange,
+          affectedRange: formData.affectedRange || "unknown",
         },
-        duration,
-        urgency,
+        duration: formData.duration || "unknown",
+        urgency: formData.urgency || "normal",
       };
 
       const actionFormData = new FormData();
       const submissionId = crypto.randomUUID();
 
-      actionFormData.set(
-        "report",
-        JSON.stringify(reportPayload)
-      );
+      actionFormData.set("report", JSON.stringify(reportPayload));
       actionFormData.set("submissionId", submissionId);
-      setExpectedSuccessId(submissionId);
+      setExpectedSubmissionId(submissionId);
 
       submit(actionFormData, {
         method: "post",
         action: "/issues/new",
       });
-    } catch (error) {
-      console.error("Report submission error:", error);
+    } catch (err) {
+      console.error("Submission error:", err);
       setUploadStatus(null);
-      setFormError(
-        "We couldn't upload your evidence. Please check your internet connection and try again."
-      );
+      setStepErrors({
+        submit: "Failed to upload evidence files. Please check your network and try again.",
+      });
     }
   };
 
+  // Reset to submit another challenge
   const handleReportAnother = () => {
-    mediaRef.current.forEach((item) => {
-      if (item.preview) {
-        URL.revokeObjectURL(item.preview);
-      }
+    mediaRef.current.forEach((m) => {
+      if (m.preview) URL.revokeObjectURL(m.preview);
     });
-
-    mediaRef.current = [];
+    setFormData(INITIAL_FORM_DATA);
     setMedia([]);
-    setLocation(null);
-    setCameraMode(null);
-    setFormError("");
+    setDocuments([]);
+    setCurrentStep(1);
+    setMaxVisitedStep(1);
+    setStepErrors({});
     setUploadStatus(null);
-    setExpectedSuccessId(null);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    setExpectedSubmissionId(null);
   };
 
+  // Render Success Screen upon confirmed submission
   if (showSuccess && actionData?.success) {
     return (
-      <main className="report-page">
-        <section className="report-success">
-          <div className="report-success-icon">✓</div>
-          <h1>Report Submitted</h1>
-          <p>
-            Thank you for helping improve your community.
-          </p>
-          <p>
-            Your report has been prepared successfully.
-          </p>
-          <button
-            type="button"
-            className="submit-button"
-            onClick={handleReportAnother}
-          >
-            Report Another Problem
-          </button>
-        </section>
+      <main className="challenge-portal-page">
+        <ChallengeSuccess
+          reportId={actionData.reportId}
+          onReportAnother={handleReportAnother}
+        />
       </main>
     );
   }
 
   return (
-    <main className="report-page">
-      <header className="report-header">
-        <button
-          type="button"
-          className="back-button"
-          onClick={() => window.history.back()}
-        >
-          <ArrowLeft size={20} />
-        </button>
-
-        <div>
-          <h1>Report a Problem</h1>
-          <p>
-            Help your community by reporting a local issue.
-          </p>
+    <main className="challenge-portal-page">
+      {/* Editorial Civic Header */}
+      <header className="challenge-header">
+        <div className="header-top-row">
+          <Link to="/" className="challenge-back-nav" aria-label="Go back">
+            <ArrowLeft size={18} />
+            <span>Portal Home</span>
+          </Link>
+          <span className="civic-header-tag">
+            {currentUser?.name ? `Citizen: ${currentUser.name}` : "Jharkhand Civic Portal • जन समाधान"}
+          </span>
         </div>
+
+        <h1 className="challenge-page-title">Submit a Citizen Challenge</h1>
+        <p className="challenge-page-desc">
+          Report a real-world community problem in Jharkhand. Your submission connects directly to research institutions, technical solvers, and administrative departments.
+        </p>
       </header>
 
+      {/* Progress Stepper */}
+      <ChallengeProgress
+        currentStep={currentStep}
+        onStepClick={handleJumpToStep}
+        maxVisitedStep={maxVisitedStep}
+      />
+
+      {/* Action / Server Errors */}
       {actionData?.error && (
-        <div className="report-alert report-alert-error">
-          {actionData.error}
+        <div className="challenge-alert challenge-alert-error" role="alert">
+          <AlertCircle size={18} />
+          <span>{actionData.error}</span>
         </div>
       )}
 
-      {formError && (
-        <div className="report-alert report-alert-error">
-          {formError}
+      {stepErrors.submit && (
+        <div className="challenge-alert challenge-alert-error" role="alert">
+          <AlertCircle size={18} />
+          <span>{stepErrors.submit}</span>
         </div>
       )}
 
-      <Form
-        method="post"
-        className="report-form"
-        onSubmit={handleSubmit}
-      >
-        <section className="report-section">
-          <div className="section-heading">
-            <div className="section-icon">
-              <MapPin size={20} />
-            </div>
+      {/* Main 5-Step Form */}
+      <div className="challenge-form-wrapper">
+        <Form
+          method="post"
+          className="challenge-main-form"
+          onSubmit={handleSubmitChallenge}
+        >
+          {/* STEP 1: Problem Details */}
+          {currentStep === 1 && (
+            <ProblemStep
+              formData={formData}
+              onChange={handleFormChange}
+              errors={stepErrors}
+            />
+          )}
 
-            <div>
-              <h2>Problem Location</h2>
-              <p>
-                Mark the exact place where the problem exists.
-              </p>
-            </div>
-          </div>
+          {/* STEP 2: Location */}
+          {currentStep === 2 && (
+            <LocationStep
+              locationData={formData.location}
+              onChange={handleLocationChange}
+              errors={stepErrors}
+            />
+          )}
 
-          <LocationPicker
-            value={location}
-            onChange={setLocation}
-          />
-        </section>
+          {/* STEP 3: Impact */}
+          {currentStep === 3 && (
+            <ImpactStep
+              formData={formData}
+              onChange={handleFormChange}
+              errors={stepErrors}
+            />
+          )}
 
-        <section className="report-section">
-          <div className="section-heading">
-            <div className="section-icon">
-              <Camera size={20} />
-            </div>
+          {/* STEP 4: Evidence */}
+          {currentStep === 4 && (
+            <EvidenceStep
+              media={media}
+              documents={documents}
+              onMediaAdd={handleMediaAdd}
+              onMediaRemove={handleMediaRemove}
+              onDocumentAdd={handleDocumentAdd}
+              onDocumentRemove={handleDocumentRemove}
+              onOpenCamera={openCamera}
+              isSubmitting={isSubmitting}
+              error={stepErrors.media}
+            />
+          )}
 
-            <div>
-              <h2>Evidence</h2>
-              <p>
-                Photos and videos help verify the problem.
-              </p>
-            </div>
-          </div>
+          {/* STEP 5: Review & Consent */}
+          {currentStep === 5 && (
+            <ReviewStep
+              formData={formData}
+              media={media}
+              documents={documents}
+              onJumpToStep={handleJumpToStep}
+              consent={formData.consent}
+              onConsentChange={(val) => handleFormChange({ consent: val })}
+              isSubmitting={isSubmitting}
+              uploadStatus={uploadStatus}
+              error={stepErrors.consent}
+            />
+          )}
 
-          <div className="evidence-actions">
-            <button
-              type="button"
-              className="evidence-button"
-              onClick={openPhotoCamera}
-              disabled={isSubmitting}
-            >
-              <Camera size={24} />
-              <span>Take Photo</span>
-              <small>Use your camera</small>
-            </button>
+          {/* Step Navigation Actions */}
+          <div className="challenge-nav-bar">
+            {currentStep > 1 && (
+              <button
+                type="button"
+                className="step-btn-secondary"
+                onClick={handlePrevStep}
+                disabled={isSubmitting}
+              >
+                <ArrowLeft size={17} />
+                <span>Back / पीछे</span>
+              </button>
+            )}
 
-            <button
-              type="button"
-              className="evidence-button"
-              onClick={openVideoCamera}
-              disabled={isSubmitting}
-            >
-              <Video size={24} />
-              <span>Record Video</span>
-              <small>Use your camera</small>
-            </button>
-
-            <button
-              type="button"
-              className="evidence-button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isSubmitting}
-            >
-              <Upload size={24} />
-              <span>Upload Files</span>
-              <small>Photos & videos</small>
-            </button>
-          </div>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,video/*"
-            multiple
-            hidden
-            disabled={isSubmitting}
-            onChange={handleMediaChange}
-          />
-
-          {media.length > 0 && (
-            <div className="media-preview-grid">
-              {media.map((item) => (
-                <div
-                  className="media-preview"
-                  key={item.id}
+            <div className="nav-right-actions">
+              {currentStep < 5 ? (
+                <button
+                  type="button"
+                  className="step-btn-primary"
+                  onClick={handleNextStep}
+                  disabled={isSubmitting}
                 >
-                  {item.type === "image" ? (
-                    <img
-                      src={item.preview}
-                      alt="Problem evidence"
-                    />
+                  <span>Continue / आगे बढ़ें</span>
+                  <ArrowRight size={17} />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  className="step-btn-submit"
+                  disabled={isSubmitting || !formData.consent}
+                >
+                  {isUploading ? (
+                    <span>Uploading Evidence...</span>
+                  ) : isRouterSubmitting ? (
+                    <span>Submitting Challenge...</span>
                   ) : (
-                    <video
-                      src={item.preview}
-                      controls
-                    />
+                    <>
+                      <Send size={18} />
+                      <span>Submit Challenge / चुनौती दर्ज करें</span>
+                    </>
                   )}
-
-                  <button
-                    type="button"
-                    className="remove-media"
-                    onClick={() => removeMedia(item.id)}
-                    disabled={isSubmitting}
-                  >
-                    <X size={16} />
-                  </button>
-
-                  <span className="media-type">
-                    {item.type === "image" ? (
-                      <ImageIcon size={13} />
-                    ) : (
-                      <Video size={13} />
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <p className="evidence-note">
-            Photos: max 10 MB each. Videos: max 50 MB each.
-          </p>
-        </section>
-
-        <section className="report-section">
-          <div className="section-heading">
-            <div className="section-number">1</div>
-
-            <div>
-              <h2>Describe the Problem</h2>
-              <p>
-                Explain what is happening in your own words.
-              </p>
+                </button>
+              )}
             </div>
           </div>
+        </Form>
+      </div>
 
-          <textarea
-            name="description"
-            className="problem-textarea"
-            placeholder="Example: There is a large pothole near the main road. It becomes dangerous for vehicles during rainfall..."
-            maxLength={500}
-            required
-          />
-
-          <span className="field-hint">
-            Be specific about what you observed.
-          </span>
-        </section>
-
-        <section className="report-section">
-          <div className="section-heading">
-            <div className="section-icon">
-              <Users size={20} />
-            </div>
-
-            <div>
-              <h2>Community Impact</h2>
-              <p>
-                Approximately how many people are affected?
-              </p>
-            </div>
-          </div>
-
-          <div className="option-grid">
-            {[
-              ["just_me", "Just me"],
-              ["few", "A few people"],
-              ["10_50", "10-50 people"],
-              ["50_100", "50-100 people"],
-              ["100_plus", "100+ people"],
-              ["unknown", "Not sure"],
-            ].map(([value, label]) => (
-              <label
-                className="option-card"
-                key={value}
-              >
-                <input
-                  type="radio"
-                  name="affectedRange"
-                  value={value}
-                  defaultChecked={value === "unknown"}
-                />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-        </section>
-
-        <section className="report-section">
-          <div className="section-heading">
-            <div className="section-icon">
-              <Clock3 size={20} />
-            </div>
-
-            <div>
-              <h2>How Long Has This Been Happening?</h2>
-              <p>
-                An approximate duration is enough.
-              </p>
-            </div>
-          </div>
-
-          <div className="option-grid">
-            {[
-              ["today", "Today"],
-              ["few_days", "A few days"],
-              ["1_4_weeks", "1-4 weeks"],
-              [
-                "more_than_month",
-                "More than a month",
-              ],
-              ["unknown", "Don't know"],
-            ].map(([value, label]) => (
-              <label
-                className="option-card"
-                key={value}
-              >
-                <input
-                  type="radio"
-                  name="duration"
-                  value={value}
-                  defaultChecked={value === "unknown"}
-                />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-        </section>
-
-        <section className="report-section">
-          <div className="section-heading">
-            <div className="section-icon">
-              <AlertTriangle size={20} />
-            </div>
-
-            <div>
-              <h2>Urgency</h2>
-              <p>
-                How urgently does this need attention?
-              </p>
-            </div>
-          </div>
-
-          <div className="urgency-options">
-            {[
-              ["normal", "Normal", "Not immediately dangerous"],
-              [
-                "attention",
-                "Needs Attention",
-                "Should be addressed soon",
-              ],
-              [
-                "urgent",
-                "Urgent / Dangerous",
-                "Immediate safety concern",
-              ],
-            ].map(([value, label, description]) => (
-              <label
-                className="urgency-card"
-                key={value}
-              >
-                <input
-                  type="radio"
-                  name="urgency"
-                  value={value}
-                  defaultChecked={value === "normal"}
-                />
-
-                <div>
-                  <strong>{label}</strong>
-                  <span>{description}</span>
-                </div>
-              </label>
-            ))}
-          </div>
-        </section>
-
-        <div className="submit-area">
-          {uploadStatus && (
-            <div className="upload-status">
-              Uploading evidence {uploadStatus.current} of{" "}
-              {uploadStatus.total}
-              {uploadStatus.progress
-                ? ` (${uploadStatus.progress}%)`
-                : ""}
-            </div>
-          )}
-
-          <p>
-            By submitting, your report will be shared with
-            the appropriate authorities for review.
-          </p>
-
-          <button
-            type="submit"
-            className="submit-button"
-            disabled={isSubmitting || !location}
-          >
-            {isUploading
-              ? "Uploading Evidence..."
-              : isRouterSubmitting
-                ? "Submitting Report..."
-                : "Submit Report"}
-          </button>
-        </div>
-
-        {cameraMode && (
-          <CameraCapture
-            mode={cameraMode}
-            onCapture={handleCameraCapture}
-            onClose={closeCamera}
-          />
-        )}
-      </Form>
+      {/* Reusable Camera Modal (Photo & Video) */}
+      {cameraMode && (
+        <CameraCapture
+          mode={cameraMode}
+          onCapture={handleCameraCapture}
+          onClose={closeCamera}
+        />
+      )}
     </main>
   );
 }
-
-export default ReportProblem;

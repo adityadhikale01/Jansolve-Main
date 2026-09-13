@@ -8,6 +8,8 @@ export const createReport = async (req, res, next) => {
       ? JSON.parse(req.body.reportValue)
       : req.body.reportValue;
     const {
+      title,
+      domain,
       description,
       location,
       media,
@@ -16,6 +18,8 @@ export const createReport = async (req, res, next) => {
       urgency,
     } = reportValue || {};
     console.log("Received report data:", {
+      title,
+      domain,
       description,
       location,
       media,
@@ -68,6 +72,8 @@ export const createReport = async (req, res, next) => {
     console.log("Creating report with data:");
     console.log(req.user,req.user._id);
     const report = await Report.create({
+      title: title?.trim() || undefined,
+      domain: domain?.trim() || undefined,
       description: description.trim(),
 
       location: {
@@ -100,6 +106,8 @@ export const createReport = async (req, res, next) => {
       message: "Problem reported successfully.",
       report: {
         id: report._id,
+        title: report.title,
+        domain: report.domain,
         description: report.description,
         status: report.status,
         createdAt: report.createdAt,
@@ -115,7 +123,7 @@ export const getMyReports = async (req, res, next) => {
     })
       .sort({ createdAt: -1 })
       .select(
-        "description media impact duration urgency location status createdAt"
+        "title domain description media impact duration urgency location status createdAt"
       )
       .lean();
 
@@ -124,6 +132,8 @@ export const getMyReports = async (req, res, next) => {
       count: reports.length,
       reports: reports.map((report) => ({
         id: report._id,
+        title: report.title || "Civic Challenge",
+        domain: report.domain || "General",
         description: report.description,
         media: report.media || [],
         impact: {
@@ -162,6 +172,8 @@ export const getReportById = async (req, res, next) => {
       success: true,
       report: {
         id: report._id,
+        title: report.title || "Civic Challenge",
+        domain: report.domain || "General",
         description: report.description,
         media: report.media || [],
 

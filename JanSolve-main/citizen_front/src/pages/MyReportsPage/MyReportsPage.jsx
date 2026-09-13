@@ -277,8 +277,13 @@ function ReportCard({ report }) {
           <div className="report-card-title-wrapper">
 
             <h2>
-              {report.description}
+              {report.title || report.description}
             </h2>
+            {report.title && report.description && (
+              <p style={{ fontSize: "0.88rem", color: "var(--text-secondary)", margin: "4px 0 6px", lineHeight: "1.4" }}>
+                {report.description}
+              </p>
+            )}
 
             <div className="report-card-location">
               <MapPin size={15} />

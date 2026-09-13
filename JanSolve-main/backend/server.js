@@ -1,6 +1,15 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+import dns from "node:dns";
+
+// Fix for Node querySrv ECONNREFUSED on MongoDB Atlas (Windows/ISP DNS issue)
+try {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+} catch (dnsErr) {
+  console.warn("Could not set custom DNS servers:", dnsErr.message);
+}
+
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
@@ -64,12 +73,17 @@ app.use(
   }
 );
 
-mongoose.connect(
-  process.env.MONGO_URI
-);
+const PORT = process.env.PORT || 3000;
 
-app.listen(3000, () => {
-  console.log(
-    "Server Running on port 3000"
-  );
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("Connected to MongoDB successfully");
+  })
+  .catch((err) => {
+    console.error("MongoDB connection error:", err.message);
+  });
+
+app.listen(PORT, () => {
+  console.log(`Server Running on port ${PORT}`);
 });
