@@ -1,0 +1,210 @@
+.admin-section-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+
+.admin-section-header {
+  margin-bottom: 28px;
+}
+
+.admin-section-eyebrow {
+  display: inline-flex;
+  margin-bottom: 8px;
+  color: var(--accent-600, #0284c7);
+  font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-section-header h1 {
+  margin: 0;
+  color: var(--slate-900, #0f172a);
+  font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.admin-section-header p {
+  max-width: 680px;
+  margin: 8px 0 0;
+  color: var(--slate-500, #64748b);
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Stats */
+
+.admin-section-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-section-stat-card {
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid var(--slate-200, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.admin-section-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.admin-section-stat-label {
+  color: var(--slate-500, #64748b);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-section-stat-icon {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--accent-50, #f0f9ff);
+  color: var(--accent-600, #0284c7);
+}
+
+.admin-section-stat-value {
+  color: var(--slate-900, #0f172a);
+  font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-section-stat-change {
+  margin-top: 8px;
+  color: var(--emerald-600, #16a34a);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Content Grid */
+
+.admin-section-content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-section-card {
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid var(--slate-200, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-section-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.admin-section-card-header h3 {
+  margin: 0;
+  color: var(--slate-900, #0f172a);
+  font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.admin-section-tag {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent-50, #f0f9ff);
+  color: var(--accent-700, #0369a1);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.admin-section-badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-section-metric-badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-section-subtext {
+  margin: 0;
+  color: var(--slate-500, #64748b);
+  font-size: 12px;
+}
+
+.admin-section-body {
+  margin: 0;
+  color: var(--slate-600, #475569);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-section-card-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--slate-100, #f1f5f9);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-section-footer-pill {
+  color: var(--slate-500, #64748b);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-section-sla {
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-section-progress {
+  color: var(--accent-600, #0284c7);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .admin-section-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-section-content-grid {
+    grid-template-columns: 1fr;
+  }
+}

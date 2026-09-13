@@ -1,0 +1,537 @@
+/* ==========================================================================
+   JANSOLVE CITIZEN NAVBAR STYLES
+   ========================================================================== */
+
+.citizen-navbar {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 72px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-light);
+  z-index: 1000;
+  transition: all var(--transition-fast);
+}
+
+.citizen-navbar-container {
+  max-width: 1360px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+/* ==========================================================================
+   BRAND LOGO
+   ========================================================================== */
+
+.citizen-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.citizen-brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.28);
+  transition: transform var(--transition-fast);
+}
+
+.citizen-brand:hover .citizen-brand-logo {
+  transform: scale(1.04);
+}
+
+.citizen-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.citizen-logo-main {
+  font-family: var(--font-heading);
+  font-size: 1.28rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--primary-900);
+  line-height: 1.15;
+}
+
+.citizen-logo-main strong {
+  font-weight: 800;
+  color: var(--accent-600);
+}
+
+.citizen-logo-sub {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   DESKTOP NAVIGATION LINKS
+   ========================================================================== */
+
+.citizen-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+}
+
+.citizen-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.citizen-nav-item svg {
+  color: var(--text-light);
+  transition: color var(--transition-fast);
+}
+
+.citizen-nav-item:hover {
+  color: var(--primary-900);
+  background: var(--bg-subtle);
+}
+
+.citizen-nav-item:hover svg {
+  color: var(--accent-600);
+}
+
+.citizen-nav-item--active {
+  color: var(--accent-600);
+  background: var(--accent-50);
+  font-weight: 600;
+}
+
+.citizen-nav-item--active svg {
+  color: var(--accent-600);
+}
+
+/* ==========================================================================
+   NAVBAR ACTIONS (CTA + USER)
+   ========================================================================== */
+
+.citizen-navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.citizen-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff !important;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.citizen-cta-btn:hover {
+  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+  transform: translateY(-1px);
+}
+
+.citizen-cta-btn:active {
+  transform: translateY(0);
+}
+
+/* Auth Buttons */
+.citizen-auth-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.citizen-login-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.citizen-login-btn:hover {
+  border-color: var(--border-medium);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+/* User Profile Trigger */
+.citizen-profile-wrapper {
+  position: relative;
+}
+
+.citizen-profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 6px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.citizen-profile-trigger:hover {
+  border-color: var(--border-medium);
+  background: var(--bg-subtle);
+}
+
+.citizen-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+  color: #0369a1;
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.citizen-user-info {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.citizen-user-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.citizen-user-tag {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.citizen-chevron {
+  color: var(--text-light);
+  transition: transform var(--transition-fast);
+}
+
+.citizen-chevron--open {
+  transform: rotate(180deg);
+}
+
+/* User Dropdown */
+.citizen-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 230px;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  padding: 8px;
+  z-index: 1100;
+  animation: dropdownFade 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dropdownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.citizen-dropdown-header {
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.citizen-dropdown-header strong {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.citizen-dropdown-header span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.citizen-dropdown-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 6px 0;
+}
+
+.citizen-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+
+.citizen-dropdown-item:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.citizen-dropdown-item--danger {
+  color: var(--error-600);
+}
+
+.citizen-dropdown-item--danger:hover {
+  background: var(--error-50);
+  color: var(--error-600);
+}
+
+/* ==========================================================================
+   MOBILE TOGGLE & MENU
+   ========================================================================== */
+
+.citizen-mobile-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.citizen-mobile-toggle:hover {
+  background: var(--bg-subtle);
+}
+
+.citizen-mobile-backdrop {
+  display: none;
+}
+
+.citizen-mobile-menu {
+  display: none;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .citizen-nav-links {
+    display: none;
+  }
+
+  .citizen-mobile-toggle {
+    display: flex;
+  }
+
+  .citizen-profile-trigger .citizen-user-info,
+  .citizen-profile-trigger .citizen-chevron {
+    display: none;
+  }
+
+  .citizen-profile-trigger {
+    padding: 3px;
+  }
+
+  .citizen-mobile-backdrop {
+    display: block;
+    position: fixed;
+    top: 72px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    z-index: 998;
+  }
+
+  .citizen-mobile-menu {
+    display: block;
+    position: fixed;
+    top: 72px;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-light);
+    box-shadow: var(--shadow-xl);
+    padding: 16px 20px 24px;
+    z-index: 999;
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .citizen-mobile-menu--open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .citizen-mobile-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .citizen-mobile-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: 0.98rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all var(--transition-fast);
+  }
+
+  .citizen-mobile-item:hover,
+  .citizen-mobile-item--active {
+    background: var(--accent-50);
+    color: var(--accent-600);
+  }
+
+  .citizen-mobile-divider {
+    height: 1px;
+    background: var(--border-light);
+    margin: 10px 0;
+  }
+
+  .citizen-mobile-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    color: #ffffff;
+    padding: 13px;
+    border-radius: var(--radius-md);
+    font-size: 0.96rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 10px rgba(2, 132, 199, 0.3);
+  }
+
+  .citizen-mobile-user-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .citizen-mobile-user-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+  }
+
+  .citizen-mobile-user-card strong {
+    font-size: 0.92rem;
+    color: var(--text-primary);
+  }
+
+  .citizen-mobile-user-card p {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .citizen-mobile-logout {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: var(--radius-md);
+    background: var(--error-50);
+    color: var(--error-600);
+    font-size: 0.92rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+  }
+
+  .citizen-mobile-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-medium);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .citizen-cta-btn span {
+    display: none;
+  }
+
+  .citizen-cta-btn {
+    padding: 10px 12px;
+  }
+
+  .citizen-logo-sub {
+    display: none;
+  }
+}
